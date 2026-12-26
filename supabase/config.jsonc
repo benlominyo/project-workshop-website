@@ -1,0 +1,10 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "workshop",
+  "db": { "major_version": 17 },
+  "auth": {
+    // Only the owner creates manager accounts, in the dashboard.
+    "enable_signup": false,
+    "minimum_password_length": 12
+  }
+}
