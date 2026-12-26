@@ -64,7 +64,7 @@
     </main>
     <template id="column">
         <section>
-            <h2></h2>
+            <h2 tabindex="-1"></h2>
             <ul></ul>
         </section>
     </template>
@@ -75,6 +75,16 @@
             <p>Worker: <span class="worker"></span></p>
             <p class="status"></p>
             <button type="button" class="copy">Copy link</button>
+            <details>
+                <summary>Update</summary>
+                <form>
+                    <label>Stage <select name="stage"></select></label>
+                    <label>Worker <select name="worker"></select></label>
+                    <label>Status (the customer sees this) <input type="text" name="status" required maxlength="200" autocomplete="off" /></label>
+                    <label>Plate <input type="text" name="plate" required maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+                    <button>Save</button>
+                </form>
+            </details>
         </li>
     </template>
     <template id="worker-row">

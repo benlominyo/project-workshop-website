@@ -74,3 +74,17 @@ export async function addJob(input: Pick<Job, "plate_number" | "current_status" 
   const { error, status } = await supabase.from("jobs").insert(input);
   if (error) throw problemFrom({ status, error });
 }
+
+export type JobChanges = Partial<Pick<Job, "plate_number" | "current_status" | "current_stage" | "worker_id">>;
+
+// Saves only if the job is still the one the manager saw. updated_at goes back exactly as it came: a Date would drop digits.
+// When saved is false, job is the newest version, or null if it cannot be read any more.
+export async function saveJob(job: Job, changes: JobChanges): Promise<{ saved: boolean; job: Job | null }> {
+  const save = await supabase.from("jobs").update(changes).eq("id", job.id).eq("updated_at", job.updated_at)
+    .select(JOB_FIELDS).maybeSingle();
+  if (save.error) throw problemFrom(save);
+  if (save.data) return { saved: true, job: save.data };
+  const newest = await supabase.from("jobs").select(JOB_FIELDS).eq("id", job.id).maybeSingle();
+  if (newest.error) throw problemFrom(newest);
+  return { saved: false, job: newest.data };
+}

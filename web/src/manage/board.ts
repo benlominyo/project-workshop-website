@@ -1,12 +1,15 @@
-import { STAGES } from "../stages";
-import { addJob, CarAlreadyHere, listOpenJobs, listWorkers, type Job, type Worker } from "./db";
+import { STAGES, type Stage } from "../stages";
+import { addJob, CarAlreadyHere, listOpenJobs, listWorkers, Problem, saveJob, type Job, type JobChanges, type Worker } from "./db";
 import type { View } from "./portal";
 import { copyOf, el, reload, run, showMessage } from "./ui";
 
 const COLUMNS = STAGES.filter((stage) => stage !== "Collected");
 
+type Card = { job: Job; item: HTMLElement };
+type Fields = { stage: HTMLSelectElement; worker: HTMLSelectElement; status: HTMLInputElement; plate: HTMLInputElement };
+
 let workers: Worker[] = [];
-let cards: { job: Job; item: HTMLElement }[] = [];
+let cards: Card[] = [];
 
 const plain = (text: string) => text.replace(/[^a-z0-9]/gi, "").toUpperCase();
 
@@ -19,8 +22,10 @@ function workerName(id: number | null) {
 }
 
 function offerWorkers(menu: HTMLSelectElement, chosen: number | null) {
-  const offered = workers.filter(({ id, active }) => active || id === chosen);
-  menu.replaceChildren(new Option(workerName(null), ""), ...offered.map(({ id, name }) => new Option(name, String(id))));
+  const offered = workers.filter(({ active }) => active).map(({ id }) => id);
+  // The chosen worker is always in the menu. Otherwise the next save would take them off the job.
+  if (chosen !== null && !offered.includes(chosen)) offered.push(chosen);
+  menu.replaceChildren(new Option(workerName(null), ""), ...offered.map((id) => new Option(workerName(id), String(id))));
   menu.value = String(chosen ?? "");
 }
 
@@ -34,8 +39,62 @@ async function copyLink(job: Job) {
   }
 }
 
-function cardFor(job: Job) {
-  const item = copyOf("card");
+function fillForm(fields: Fields, job: Job) {
+  fields.stage.value = job.current_stage;
+  offerWorkers(fields.worker, job.worker_id);
+  fields.status.value = job.current_status;
+  fields.plate.value = job.plate_number;
+}
+
+function changesIn(fields: Fields, job: Job) {
+  const changes: JobChanges = {};
+  const workerId = Number(fields.worker.value) || null;
+  const status = fields.status.value.trim();
+  const plate = fields.plate.value.trim();
+  if (fields.stage.value !== job.current_stage) changes.current_stage = fields.stage.value as Stage;
+  if (workerId !== job.worker_id) changes.worker_id = workerId;
+  if (status !== job.current_status.trim()) changes.current_status = status;
+  if (plate !== job.plate_number.trim()) changes.plate_number = plate;
+  return changes;
+}
+
+async function save(card: Card, fields: Fields, changes: JobChanges) {
+  const { item } = card;
+  const details = item.querySelector("details")!;
+  if (Object.keys(changes).length === 0) {
+    details.open = false;
+    item.querySelector("summary")!.focus();
+    return;
+  }
+  const { saved, job } = await saveJob(card.job, changes);
+  // The manager signed out in the meantime. Nothing about the car may appear again.
+  if (!item.isConnected) return;
+  if (job && !saved) {
+    card.job = job;
+    fillText(card);
+    // Only what this manager changed stays. The rest follows the newest version, so saving again undoes nothing.
+    fillForm(fields, { ...job, ...changes });
+    const what = job.current_stage === "Collected" ? "was collected" : "changed";
+    throw new Problem(`This job ${what} before you saved. Check it, then press Save again if your change is still needed.`);
+  }
+  details.open = false;
+  if (!job) {
+    showMessage("This job is no longer on the board.");
+  } else {
+    const heading = item.closest("section")!.querySelector("h2")!;
+    draw(cards.map((other) => (other === card ? job : other.job)));
+    if (job.current_stage === "Collected") {
+      showMessage(`${job.plate_number} was collected.`);
+      heading.focus();
+    } else {
+      showMessage("Saved.");
+      el(`update-${job.id}`).focus();
+    }
+  }
+  reload();
+}
+
+function fillText({ job, item }: Card) {
   item.querySelector(".plate")!.textContent = job.plate_number;
   item.querySelector(".job-card")!.textContent = job.job_card;
   item.querySelector(".status")!.textContent = job.current_status;
@@ -43,8 +102,27 @@ function cardFor(job: Job) {
   const copy = item.querySelector<HTMLButtonElement>(".copy")!;
   copy.id = `copy-${job.id}`;
   copy.setAttribute("aria-label", `Copy link for ${job.plate_number}`);
-  copy.addEventListener("click", () => copyLink(job));
-  return { job, item };
+  const summary = item.querySelector("summary")!;
+  summary.id = `update-${job.id}`;
+  summary.setAttribute("aria-label", `Update ${job.plate_number}`);
+}
+
+function cardFor(job: Job) {
+  const card = { job, item: copyOf("card") };
+  fillText(card);
+  card.item.querySelector(".copy")!.addEventListener("click", () => copyLink(card.job));
+  const form = card.item.querySelector("form")!;
+  const fields = form.elements as unknown as Fields;
+  fields.stage.replaceChildren(...STAGES.map((stage) => new Option(stage)));
+  fillForm(fields, job);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const changes = changesIn(fields, card.job);
+    const plate = changes.plate_number ?? card.job.plate_number;
+    if (changes.current_stage === "Collected" && !confirm(`Mark ${plate} as collected? It leaves the board.`)) return;
+    run(form, () => save(card, fields, changes));
+  });
+  return card;
 }
 
 function applyFind() {
@@ -61,9 +139,18 @@ function applyFind() {
 function draw(jobs: Job[]) {
   const newWorker = el<HTMLSelectElement>("new-worker");
   offerWorkers(newWorker, Number(newWorker.value) || null);
-  for (const { item } of cards) item.remove();
-  cards = jobs.map(cardFor);
-  for (const { job, item } of cards) el(`column-${job.current_stage}`).querySelector("ul")!.append(item);
+  // A card with an open form is not touched, so a refresh never takes away what a manager is typing.
+  const open = cards.filter(({ item }) => item.querySelector("details")!.open);
+  for (const card of cards) if (!open.includes(card)) card.item.remove();
+  const drawn = jobs
+    .filter(({ id, current_stage }) => current_stage !== "Collected" && !open.some(({ job }) => job.id === id))
+    .map(cardFor);
+  cards = [...open, ...drawn].sort((a, b) => a.job.id - b.job.id);
+  for (const card of drawn) {
+    const list = el(`column-${card.job.current_stage}`).querySelector("ul")!;
+    const next = cards.find(({ job, item }) => job.id > card.job.id && item.parentNode === list);
+    list.insertBefore(card.item, next?.item ?? null);
+  }
   applyFind();
 }
 
@@ -105,6 +192,8 @@ export const boardView: View = {
   },
   clear() {
     workers = [];
+    for (const { item } of cards) item.remove();
+    cards = [];
     el<HTMLFormElement>("add-job").reset();
     el<HTMLInputElement>("find").value = "";
     draw([]);

@@ -190,6 +190,10 @@ nav button[aria-current="page"] { background: var(--gradient-start); }
 }
 #columns h3, #columns p { margin: 0 0 0.5rem; }
 
+summary { padding: 0.75rem 0; cursor: pointer; }
+#columns form { display: grid; gap: 0.75rem; }
+#columns label { margin: 0; }
+
 #worker-list li {
   display: flex;
   flex-wrap: wrap;

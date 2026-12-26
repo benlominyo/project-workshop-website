@@ -246,3 +246,201 @@ test("a removed manager is told so, and the cars go away", async () => {
   expect(el("board").hidden).toBe(true);
   expect(everything()).not.toContain("ABC-1234");
 });
+
+const PATCH = "PATCH /rest/v1/jobs";
+const CHANGED = "This job changed before you saved. Check it, then press Save again if your change is still needed.";
+const field = (name: string, card = cards()[0]) => card.querySelector<HTMLInputElement>(`[name=${name}]`)!;
+const details = (card = cards()[0]) => card.querySelector("details")!;
+const columnOf = (card = cards()[0]) => card.closest("section")!.querySelector("h2")!.textContent;
+const save = (card = cards()[0]) => button("Save", card).click();
+const saved = () => vi.waitFor(() => expect(callsTo(PATCH)).toHaveLength(1));
+
+// A small database with one row: a save only works with the newest updated_at.
+function databaseWith(row: typeof job) {
+  let version = 100;
+  const change = (changes: object) => { row = { ...row, ...changes, updated_at: `2026-12-26T08:00:00.000${++version}+00:00` }; };
+  server.answers[JOBS] = ({ query }) => ({ body: query.includes("neq.Collected") && row.current_stage === "Collected" ? [] : [row] });
+  server.answers[PATCH] = ({ query, body }) => {
+    if (!query.includes(`updated_at=eq.${row.updated_at}`)) return { body: [] };
+    change(body);
+    return { body: [row] };
+  };
+  return change;
+}
+async function openCard(row = job) {
+  const change = databaseWith(row);
+  await openPage();
+  await boardShown();
+  details().open = true;
+  return change;
+}
+
+test("moves a car to another stage", async () => {
+  await openCard({ ...job, current_stage: "Intake" });
+  field("stage").value = "Repair";
+  save();
+  await messageIs("Saved.");
+  const [{ query, body }] = callsTo(PATCH);
+  expect(query).toContain("id=eq.1");
+  expect(query).toContain("updated_at=eq.2026-12-26T07:00:00.123456+00:00");
+  expect(body).toEqual({ current_stage: "Repair" });
+  expect(columnOf()).toBe("Repair (1)");
+  expect(details().open).toBe(false);
+  expect(document.activeElement).toBe(cards()[0].querySelector("summary"));
+});
+
+test("assigns a worker", async () => {
+  await openCard({ ...job, worker_id: null });
+  field("worker").value = "1";
+  save();
+  await messageIs("Saved.");
+  expect(callsTo(PATCH)[0].body).toEqual({ worker_id: 1 });
+  expect(text(".worker")).toBe("Test Worker");
+});
+
+test("takes the worker off a job", async () => {
+  await openCard();
+  field("worker").value = "";
+  save();
+  await messageIs("Saved.");
+  expect(callsTo(PATCH)[0].body).toEqual({ worker_id: null });
+  expect(text(".worker")).toBe("Not assigned yet");
+});
+
+test.each([["inactive", 2, "Other Worker"], ["not in the list yet", 9, "Press Refresh to see the name"]])(
+  "keeps a worker who is %s on the job", async (_name, id, name) => {
+    await openCard({ ...job, worker_id: id });
+    expect(field("worker").value).toBe(String(id));
+    expect((field("worker") as unknown as HTMLSelectElement).selectedOptions[0].text).toBe(name);
+    field("status").value = "Parts arrived";
+    save();
+    await messageIs("Saved.");
+    expect(callsTo(PATCH)[0].body).toEqual({ current_status: "Parts arrived" });
+  });
+
+test("fixes a mistyped plate", async () => {
+  await openCard({ ...job, plate_number: "ABC-1243" });
+  field("plate").value = " ABC-1234 ";
+  save();
+  await messageIs("Saved.");
+  expect(callsTo(PATCH)[0].body).toEqual({ plate_number: "ABC-1234" });
+  expect(text(".plate")).toBe("ABC-1234");
+});
+
+test("saving without a change asks for nothing and closes the form", async () => {
+  await openCard();
+  const calls = server.calls.length;
+  save();
+  await vi.waitFor(() => expect(details().open).toBe(false));
+  expect(server.calls).toHaveLength(calls);
+});
+
+test("says when someone else changed the job first, and keeps what was typed", async () => {
+  const someoneElse = await openCard();
+  field("stage").value = "Ready";
+  someoneElse({ current_status: "Parts arrived" });
+  save();
+  await messageIs(CHANGED);
+  await pause();
+  expect(message()).toBe(CHANGED);
+  expect(text(".status")).toBe("Parts arrived");
+  expect(details().open).toBe(true);
+  expect(field("stage").value).toBe("Ready");
+});
+
+test("saving again after that keeps the other manager's change", async () => {
+  const someoneElse = await openCard();
+  field("stage").value = "Ready";
+  someoneElse({ current_status: "Parts arrived", worker_id: null });
+  save();
+  await messageIs(CHANGED);
+  save();
+  await messageIs("Saved.");
+  expect(callsTo(PATCH)[1].body).toEqual({ current_stage: "Ready" });
+  expect(callsTo(PATCH)[1].query).toContain("updated_at=eq.2026-12-26T08:00:00.000101+00:00");
+  expect([text(".status"), text(".worker"), columnOf()]).toEqual(["Parts arrived", "Not assigned yet", "Ready (1)"]);
+});
+
+test("says when someone else marked the car as collected first", async () => {
+  const someoneElse = await openCard();
+  field("status").value = "Parts arrived";
+  someoneElse({ current_stage: "Collected" });
+  save();
+  await messageIs(CHANGED.replace("changed", "was collected"));
+  expect(field("status").value).toBe("Parts arrived");
+  expect(field("stage").value).toBe("Collected");
+});
+
+test("says when the owner deleted the job", async () => {
+  await openCard();
+  field("status").value = "Parts arrived";
+  server.answers[PATCH] = server.answers[JOBS] = { body: [] };
+  save();
+  await messageIs("This job is no longer on the board.");
+  await vi.waitFor(() => expect(cards()).toEqual([]));
+});
+
+test("a refresh keeps an open form as it is, and updates the other cards", async () => {
+  await openBoard(job, secondJob);
+  details().open = true;
+  field("status").value = "Typing";
+  field("status").focus();
+  const typing = field("status");
+  server.answers[JOBS] = { body: [{ ...job, current_status: "New" }, { ...secondJob, current_status: "New" }] };
+  comeBack();
+  await vi.waitFor(() => expect(text(".status", cards()[1])).toBe("New"));
+  expect(plates()).toEqual(["ABC-1234", "XYZ-5678"]);
+  expect(field("status")).toBe(typing);
+  expect(typing.value).toBe("Typing");
+  expect(document.activeElement).toBe(typing);
+});
+
+test("marks a car as collected after a question", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  await openCard();
+  field("stage").value = "Collected";
+  save();
+  await messageIs("ABC-1234 was collected.");
+  expect(confirm).toHaveBeenCalledWith("Mark ABC-1234 as collected? It leaves the board.");
+  expect(cards()).toEqual([]);
+  expect(headings()[2]).toBe("Repair (0)");
+  expect(document.activeElement!.textContent).toBe("Repair (0)");
+});
+
+test("does nothing when the question is refused", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(false);
+  await openCard();
+  field("stage").value = "Collected";
+  save();
+  await pause();
+  expect(callsTo(PATCH)).toEqual([]);
+  expect(plates()).toEqual(["ABC-1234"]);
+  expect(details().open).toBe(true);
+});
+
+test("keeps what was typed when the connection is lost", async () => {
+  await openCard();
+  field("status").value = "Parts arrived";
+  server.offline = true;
+  save();
+  await messageIs("Could not connect. Check your internet and try again.");
+  expect(details().open).toBe(true);
+  expect(field("status").value).toBe("Parts arrived");
+});
+
+test("a save that ends after signing out shows nothing", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  await openCard();
+  let answer!: () => void;
+  server.answers[PATCH] = () => new Promise((resolve) => { answer = () => resolve({ body: [{ ...job, current_stage: "Collected" }] }); });
+  field("stage").value = "Collected";
+  save();
+  await saved();
+  button("Sign out").click();
+  await vi.waitFor(() => expect(localStorage).toHaveLength(0));
+  await pause();
+  answer();
+  await pause();
+  expect(everything()).not.toContain("ABC-1234");
+  expect(message()).toBe("");
+});
