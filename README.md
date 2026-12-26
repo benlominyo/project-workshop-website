@@ -1,6 +1,6 @@
 # Workshop website
 
-A website for a car workshop, in early development. Customers can check a car with a tracking code. Managers sign in at `/manage.html` to run the board of open jobs.
+A website for a car workshop, in early development. Customers can check a car with a tracking code. Managers sign in at `/manage.html` to run the board of open jobs and record the parts used.
 
 All vehicles, plates and names in this repository are made up.
 
