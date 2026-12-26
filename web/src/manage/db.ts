@@ -30,3 +30,21 @@ export async function checkManager() {
   if (error) throw problemFrom({ status, error });
   if (!data) throw new NotManager("This account is not a manager. Ask the owner to add it.");
 }
+
+export type Worker = { id: number; name: string; active: boolean };
+
+export async function listWorkers(): Promise<Worker[]> {
+  const { data, error, status } = await supabase.from("workers").select("id,name,active").order("name");
+  if (error) throw problemFrom({ status, error });
+  return data;
+}
+
+export async function addWorker(name: string) {
+  const { error, status } = await supabase.from("workers").insert({ name });
+  if (error) throw problemFrom({ status, error });
+}
+
+export async function setWorkerActive(id: number, active: boolean) {
+  const { error, status } = await supabase.from("workers").update({ active }).eq("id", id);
+  if (error) throw problemFrom({ status, error });
+}

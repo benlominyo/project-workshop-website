@@ -1,6 +1,19 @@
-import { checkManager, signIn, supabase } from "./db";
+import { checkManager, NotManager, signIn, supabase } from "./db";
 import { el, messageOf, run, showMessage } from "./ui";
+import { workersView } from "./workers";
 
+export type View = {
+  start(): void;
+  // Reads from the database, and returns the function that puts the answer on the page.
+  load(): Promise<() => void>;
+  clear(): void;
+};
+
+// The first one opens after sign-in. Each name is also the id of a section and the data-view of a button.
+const views: Record<string, View> = { workers: workersView };
+
+let current = "";
+const loaded = new Set<string>();
 let newestLoad = 0;
 let loadMessage = "";
 
@@ -9,17 +22,47 @@ function showLoadMessage(text: string) {
   showMessage(text);
 }
 
+function showCurrentView() {
+  for (const name in views) el(name).hidden = name !== current || !loaded.has(name);
+  for (const button of document.querySelectorAll<HTMLElement>("[data-view]")) {
+    button.setAttribute("aria-current", button.dataset.view === current ? "page" : "false");
+  }
+}
+
+function clearViews() {
+  for (const view of Object.values(views)) view.clear();
+  loaded.clear();
+  showCurrentView();
+}
+
 async function load() {
   const thisLoad = ++newestLoad;
-  showLoadMessage("Loading…");
+  if (!loaded.has(current)) showLoadMessage("Loading…");
   try {
-    await checkManager();
+    // Without the check, the database gives a removed manager empty lists, which look like an empty shop.
+    const [draw] = await Promise.all([views[current].load(), checkManager()]);
+    // Too late: the manager signed out, opened another view, or a newer load has started.
     if (thisLoad !== newestLoad) return;
+    const focusedId = document.activeElement!.id;
+    draw();
+    // Drawing replaces buttons. Give the focus to the new copy.
+    document.getElementById(focusedId)?.focus({ preventScroll: true });
+    loaded.add(current);
+    showCurrentView();
     // Only a message about loading goes away. One from a save must stay readable.
     if (el("message").textContent === loadMessage) showMessage("");
   } catch (error) {
-    if (thisLoad === newestLoad) showLoadMessage(messageOf(error));
+    if (thisLoad !== newestLoad) return;
+    if (error instanceof NotManager) clearViews();
+    showLoadMessage(loaded.has(current) ? "Could not refresh. This page may be out of date." : messageOf(error));
   }
+}
+
+function open(name: string) {
+  current = name;
+  showCurrentView();
+  showMessage("");
+  load();
 }
 
 function enter() {
@@ -27,11 +70,12 @@ function enter() {
   if (!el("portal").hidden) return;
   el("sign-in").hidden = true;
   el("portal").hidden = false;
-  load();
+  open(Object.keys(views)[0]);
 }
 
 function leave() {
   newestLoad++;
+  clearViews();
   showMessage("");
   el("sign-in").hidden = false;
   if (el("portal").hidden) return;
@@ -48,7 +92,15 @@ export function startPortal() {
       form.reset();
     });
   });
-  el("refresh").addEventListener("click", load);
+  for (const view of Object.values(views)) view.start();
+  for (const button of document.querySelectorAll<HTMLElement>("[data-view]")) {
+    button.addEventListener("click", () => open(button.dataset.view!));
+  }
+  el("portal").addEventListener("reload", load);
+  el("refresh").addEventListener("click", () => {
+    showMessage("");
+    load();
+  });
   el("sign-out").addEventListener("click", () => {
     // Clear the page first. Offline, the library can take half a minute.
     leave();

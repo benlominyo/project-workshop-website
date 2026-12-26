@@ -19,11 +19,29 @@
         </form>
         <div id="portal" hidden>
             <nav>
+                <button type="button" data-view="workers">Workers</button>
                 <button type="button" id="refresh">Refresh</button>
                 <button type="button" id="sign-out">Sign out</button>
             </nav>
+            <section id="workers" aria-labelledby="workers-heading" hidden>
+                <h2 id="workers-heading">Workers</h2>
+                <form id="add-worker" class="add">
+                    <label for="worker-name">Name</label>
+                    <input type="text" id="worker-name" required maxlength="80" autocomplete="off" />
+                    <button>Add worker</button>
+                </form>
+                <p id="no-workers" hidden>No workers yet. Add the first one.</p>
+                <ul id="worker-list"></ul>
+            </section>
         </div>
     </main>
+    <template id="worker-row">
+        <li>
+            <span class="name"></span>
+            <span class="inactive"></span>
+            <form><button></button></form>
+        </li>
+    </template>
     <script type="module" src="/src/manage/main.ts"></script>
 </body>
 </html>

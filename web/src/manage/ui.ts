@@ -2,6 +2,12 @@ import { FAILED, Problem } from "./db";
 
 export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+export const copyOf = (templateId: string) =>
+  el<HTMLTemplateElement>(templateId).content.firstElementChild!.cloneNode(true) as HTMLElement;
+
+// Every load starts in portal.ts, which first checks that this account is still a manager.
+export const reload = () => el("portal").dispatchEvent(new Event("reload"));
+
 export function showMessage(text: string) {
   el("message").textContent = text;
 }
