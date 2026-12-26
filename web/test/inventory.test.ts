@@ -98,9 +98,11 @@ test("adds a part", async () => {
 test("says when a part is already listed", async () => {
   await openInventory();
   server.answers["POST /rest/v1/parts"] = { status: 409, body: { code: "23505", message: 'unique constraint "parts_name_key"' } };
+  server.answers[PARTS] = { body: [{ ...oil, name: "engine oil" }] };
   type("part-name", "Engine oil");
   button("Add part").click();
   await messageIs("This part is already listed.");
+  await vi.waitFor(() => expect(rows("stock")).toEqual(["engine oil 0.5 litre"]));
   expect(el("part-name").value).toBe("Engine oil");
 });
 
@@ -177,6 +179,35 @@ test("a line that is sent again after a lost connection keeps its ID", async () 
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
   expect(el("move-quantity").value).toBe("");
+});
+
+test("the same line typed again after a lost connection keeps its ID", async () => {
+  await openInventory();
+  const ids: string[] = [];
+  server.answers[RECORD] = ({ body }) => { ids.push(body.id); throw new TypeError("Failed to fetch"); };
+  fill();
+  save();
+  await messageIs(NO_ANSWER);
+  type("move-quantity", "3");
+  fill();
+  save();
+  await vi.waitFor(() => expect(ids).toHaveLength(2));
+  expect(ids[0]).toBe(ids[1]);
+});
+
+test("a server that never answers is given up after ten seconds", async () => {
+  await openInventory();
+  const limit = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+  server.answers[RECORD] = () => new Promise(() => {});
+  fill();
+  save();
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(timeout).toHaveBeenCalledWith(10_000);
+  limit.abort(new DOMException("The operation timed out.", "TimeoutError"));
+  await messageIs(NO_ANSWER);
+  expect(el("move-quantity").value).toBe("2");
+  timeout.mockRestore();
 });
 
 test.each([["quantity", () => type("move-quantity", "3")], ["kind", () => choose("move-kind", "Put back from a car")]])(

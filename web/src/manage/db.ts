@@ -4,6 +4,11 @@ import type { Stage } from "../stages";
 export const SESSION_KEY = "workshop-session";
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
   auth: { storageKey: SESSION_KEY },
+  global: {
+    // A phone that loses its signal can wait for minutes. Sending any request again is safe.
+    // AbortSignal.timeout is missing on iOS 15. Those phones wait without a limit.
+    fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout?.(10_000) }),
+  },
 });
 
 export const FAILED = "Something went wrong. Try again.";
@@ -17,8 +22,8 @@ export class OutOfDate extends Problem {}
 export function problemFrom({ status, error }: { status: number; error: { code?: string; message: string } }) {
   if (status === 0) return new Problem("Could not connect. Check your internet and try again.");
   if (error.message.includes("one_open_job_per_plate")) return new OutOfDate("This car already has an open job.");
-  if (error.message.includes("workers_name_key")) return new Problem("This worker is already listed.");
-  if (error.message.includes("parts_name_key")) return new Problem("This part is already listed.");
+  if (error.message.includes("workers_name_key")) return new OutOfDate("This worker is already listed.");
+  if (error.message.includes("parts_name_key")) return new OutOfDate("This part is already listed.");
   if (error.message.includes("enough_stock")) return new OutOfDate("There is not enough in stock.");
   if (error.code === "23514") return new Problem("Check what you typed. Something is empty, too long or not allowed.");
   if (error.code === "42501" || status === 401) return new Problem("This account cannot do that. Sign out, then sign in again.");

@@ -11,8 +11,8 @@ const KINDS = [
   { name: "Removed from stock", sign: -1, onCar: false },
 ];
 
-// Kept until the line is saved or changed. Sending the same line again uses the same ID, so the database counts it once.
-let moveId: string | undefined;
+// The last line that was sent and is not known to be saved. The same line again gets the same ID, so the database counts it once.
+let unsaved = { id: "", line: "" };
 
 const menu = (id: string) => el<HTMLSelectElement>(id);
 const typed = (id: string) => el<HTMLInputElement>(id).value.trim();
@@ -24,7 +24,7 @@ function showCarField() {
 }
 
 function clearMove() {
-  moveId = undefined;
+  unsaved = { id: "", line: "" };
   el<HTMLFormElement>("record-move").reset();
   showCarField();
 }
@@ -76,21 +76,19 @@ export const inventoryView: View = {
 
     menu("move-kind").replaceChildren(...KINDS.map(({ name }) => new Option(name)));
     const newMove = el<HTMLFormElement>("record-move");
-    newMove.addEventListener("input", () => {
-      moveId = undefined;
-      showCarField();
-    });
+    menu("move-kind").addEventListener("input", showCarField);
     newMove.addEventListener("submit", (event) => {
       event.preventDefault();
       run(newMove, async () => {
         const { sign, onCar } = kind();
-        moveId ??= crypto.randomUUID();
-        await recordMove({
-          id: moveId,
+        const move = {
           part_id: Number(menu("move-part").value),
           job_id: onCar ? Number(menu("move-car").value) : null,
           change: sign * Number(typed("move-quantity")),
-        });
+        };
+        const line = JSON.stringify(move);
+        if (line !== unsaved.line) unsaved = { id: crypto.randomUUID(), line };
+        await recordMove({ id: unsaved.id, ...move });
         clearMove();
         showMessage("Saved.");
         reload();
