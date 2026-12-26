@@ -125,6 +125,8 @@ test.each([
   ["no connection", 0, "", "TypeError: Failed to fetch", NO_CONNECTION],
   ["a car that is already here", 409, "23505", 'violates unique constraint "one_open_job_per_plate"', "This car already has an open job."],
   ["a worker who is already listed", 409, "23505", 'violates unique constraint "workers_name_key"', "This worker is already listed."],
+  ["a part that is already listed", 409, "23505", 'violates unique constraint "parts_name_key"', "This part is already listed."],
+  ["too little stock", 400, "23514", 'violates check constraint "enough_stock"', "There is not enough in stock."],
   ["a value the database refuses", 400, "23514", "violates check constraint", "Check what you typed. Something is empty, too long or not allowed."],
   ["no permission", 403, "42501", "permission denied", "This account cannot do that. Sign out, then sign in again."],
   ["an expired sign-in", 401, "PGRST303", "JWT expired", "This account cannot do that. Sign out, then sign in again."],

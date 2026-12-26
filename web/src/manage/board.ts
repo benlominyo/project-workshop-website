@@ -1,5 +1,5 @@
 import { STAGES, type Stage } from "../stages";
-import { addJob, CarAlreadyHere, listOpenJobs, listWorkers, Problem, saveJob, type Job, type JobChanges, type Worker } from "./db";
+import { addJob, listOpenJobs, listWorkers, Problem, saveJob, type Job, type JobChanges, type Worker } from "./db";
 import type { View } from "./portal";
 import { copyOf, el, reload, run, showMessage } from "./ui";
 
@@ -172,17 +172,11 @@ export const boardView: View = {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       run(form, async () => {
-        try {
-          await addJob({
-            plate_number: el<HTMLInputElement>("new-plate").value.trim(),
-            current_status: el<HTMLInputElement>("new-status").value.trim() || "Vehicle received",
-            worker_id: Number(el<HTMLSelectElement>("new-worker").value) || null,
-          });
-        } catch (error) {
-          // Another manager may have added it a moment ago. Show their card.
-          if (error instanceof CarAlreadyHere) reload();
-          throw error;
-        }
+        await addJob({
+          plate_number: el<HTMLInputElement>("new-plate").value.trim(),
+          current_status: el<HTMLInputElement>("new-status").value.trim() || "Vehicle received",
+          worker_id: Number(el<HTMLSelectElement>("new-worker").value) || null,
+        });
         form.reset();
         showMessage("Car added.");
         reload();

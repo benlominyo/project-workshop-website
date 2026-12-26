@@ -21,6 +21,7 @@
             <nav>
                 <button type="button" data-view="board">Board</button>
                 <button type="button" data-view="workers">Workers</button>
+                <button type="button" data-view="inventory">Inventory</button>
                 <button type="button" id="refresh">Refresh</button>
                 <button type="button" id="sign-out">Sign out</button>
             </nav>
@@ -46,7 +47,7 @@
                     <input type="search" id="find" autocomplete="off" spellcheck="false" />
                 </div>
                 <p id="no-jobs" hidden></p>
-                <div id="columns"></div>
+                <div id="columns" class="columns"></div>
             </section>
             <section id="workers" aria-labelledby="workers-heading" hidden>
                 <h2 id="workers-heading">Workers</h2>
@@ -59,6 +60,52 @@
                 </form>
                 <p id="no-workers" hidden>No workers yet. Add the first one.</p>
                 <ul id="worker-list"></ul>
+            </section>
+            <section id="inventory" hidden>
+                <h2>New part</h2>
+                <form id="add-part" class="fields">
+                    <div>
+                        <label for="part-name">Name</label>
+                        <input type="text" id="part-name" required maxlength="80" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label for="part-unit">Unit</label>
+                        <input type="text" id="part-unit" required maxlength="20" autocomplete="off" autocapitalize="none" value="piece" />
+                    </div>
+                    <button>Add part</button>
+                </form>
+                <h2>Record</h2>
+                <form id="record-move" class="fields">
+                    <div>
+                        <label for="move-kind">What happened</label>
+                        <select id="move-kind"></select>
+                    </div>
+                    <div>
+                        <label for="move-part">Part</label>
+                        <select id="move-part" required><option value="">Choose a part</option></select>
+                    </div>
+                    <div id="move-car-field">
+                        <label for="move-car">Car</label>
+                        <select id="move-car" required><option value="">Choose a car</option></select>
+                    </div>
+                    <div>
+                        <label for="move-quantity">Quantity</label>
+                        <input type="number" id="move-quantity" required min="0.01" max="100000" step="0.01" inputmode="decimal" autocomplete="off" />
+                    </div>
+                    <button>Save</button>
+                </form>
+                <div class="columns">
+                    <div>
+                        <h2>In stock</h2>
+                        <p id="no-parts" hidden>No parts yet. Add the first one.</p>
+                        <ul id="stock"></ul>
+                    </div>
+                    <div>
+                        <h2>Log (latest 50)</h2>
+                        <p id="no-moves" hidden>Nothing recorded yet.</p>
+                        <ul id="log"></ul>
+                    </div>
+                </div>
             </section>
         </div>
     </main>
@@ -85,6 +132,20 @@
                     <button>Save</button>
                 </form>
             </details>
+        </li>
+    </template>
+    <template id="part-row">
+        <li>
+            <span class="name"></span>
+            <strong class="amount"></strong>
+        </li>
+    </template>
+    <template id="move-row">
+        <li>
+            <span class="time"></span>
+            <strong class="amount"></strong>
+            <span class="name"></span>
+            <span class="car"></span>
         </li>
     </template>
     <template id="worker-row">

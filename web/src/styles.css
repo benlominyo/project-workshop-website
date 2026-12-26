@@ -176,17 +176,17 @@ nav button[aria-current="page"] { background: var(--gradient-start); }
 
 .find { max-width: 24rem; margin-bottom: 1.5rem; }
 
-#columns {
+.columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1rem;
 }
-#columns section { min-width: 0; }
-#columns h2 { font-size: 1.1rem; }
+.columns > * { min-width: 0; }
+.columns h2 { font-size: 1.1rem; }
 
-#columns ul, #worker-list { margin: 0; padding: 0; list-style: none; }
+.columns ul, #worker-list { margin: 0; padding: 0; list-style: none; }
 
-#columns li, #worker-list li {
+.columns li, #worker-list li {
   margin-bottom: 1rem;
   padding: 1rem;
   border-radius: 0.75rem;
@@ -199,13 +199,14 @@ summary { padding: 0.75rem 0; cursor: pointer; }
 #columns form { display: grid; gap: 0.75rem; }
 #columns label { display: grid; gap: 0.25rem; margin: 0; }
 
-#worker-list li {
+#worker-list li, #stock li, #log li {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   align-items: center;
 }
-#worker-list form { margin-left: auto; }
+#worker-list form, #stock .amount { margin-left: auto; }
+#stock li, #log li { margin-bottom: 0.5rem; }
 
 @media (max-width: 600px) {
   .container { margin: 0; padding: 1rem; border-radius: 0; }

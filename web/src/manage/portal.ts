@@ -1,5 +1,6 @@
 import { boardView } from "./board";
 import { checkManager, NotManager, SESSION_KEY, signIn, supabase } from "./db";
+import { inventoryView } from "./inventory";
 import { el, messageOf, run, showMessage } from "./ui";
 import { workersView } from "./workers";
 
@@ -11,16 +12,18 @@ export type View = {
 };
 
 // The first one opens after sign-in. Each name is also the id of a section and the data-view of a button.
-const views: Record<string, View> = { board: boardView, workers: workersView };
+const views: Record<string, View> = { board: boardView, workers: workersView, inventory: inventoryView };
 
 let current = "";
 const loaded = new Set<string>();
 let newestLoad = 0;
 let loadMessage = "";
 
+// Replaces only the last message about loading. One from a save, such as "Car added.", stays in front of it.
 function showLoadMessage(text: string) {
+  const kept = el("message").textContent!.replace(loadMessage, "").trim();
   loadMessage = text;
-  showMessage(text);
+  showMessage(`${kept} ${text}`.trim());
 }
 
 function showCurrentView() {
@@ -52,11 +55,13 @@ async function load() {
     document.getElementById(focusedId)?.focus({ preventScroll: true });
     loaded.add(current);
     showCurrentView();
-    // Only a message about loading goes away. One from a save must stay readable.
-    if (el("message").textContent === loadMessage) showMessage("");
+    showLoadMessage("");
   } catch (error) {
     if (thisLoad !== newestLoad) return;
-    if (error instanceof NotManager) clearViews();
+    if (error instanceof NotManager) {
+      clearViews();
+      showMessage("");
+    }
     showLoadMessage(loaded.has(current) ? "Could not refresh. This page may be out of date." : messageOf(error));
   }
 }

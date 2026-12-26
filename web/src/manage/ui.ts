@@ -1,4 +1,4 @@
-import { FAILED, Problem } from "./db";
+import { FAILED, OutOfDate, Problem } from "./db";
 
 export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -24,6 +24,7 @@ export async function run(form: HTMLFormElement, action: () => Promise<void>) {
     await action();
   } catch (error) {
     showMessage(messageOf(error));
+    if (error instanceof OutOfDate) reload();
   } finally {
     for (const field of fields) field.disabled = false;
     // A browser takes the focus away from a field or button that is switched off.

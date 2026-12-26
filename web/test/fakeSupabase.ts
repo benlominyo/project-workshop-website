@@ -70,6 +70,14 @@ export async function openPage() {
 }
 
 export const el = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
+export const button = (name: string, parent: ParentNode = document) =>
+  [...parent.querySelectorAll("button")].find((item) => item.textContent === name)!;
+export function type(id: string, value: string) {
+  el(id).value = value;
+  el(id).dispatchEvent(new Event("input", { bubbles: true }));
+}
+export const comeBack = () => document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+export const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
 export const message = () => el("message").textContent;
 export const messageIs = (text: string) => vi.waitFor(() => {
   if (message() !== text) throw new Error(`The message is "${message()}", not "${text}"`);
