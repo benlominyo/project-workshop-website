@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'manager@example.com'),
@@ -30,6 +30,8 @@ select throws_ok($$ delete from public.stock_moves $$, '42501', null, 'R8: the l
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated"}';
 select is_empty('select id from public.parts', 'R2: other accounts read no parts');
 select is_empty('select id from public.stock_moves', 'R2: other accounts read no stock log');
+select throws_ok($$ insert into public.parts (name) values ('Not allowed') $$, '42501', null, 'R2: other accounts cannot add a part');
+select throws_ok($$ insert into public.stock_moves (id, part_id, change) values ('00000000-0000-0000-0000-0000000000b7', 0, 1) $$, '42501', null, 'R2: other accounts cannot record stock');
 reset role;
 set local role anon;
 select throws_ok('select * from public.parts', '42501', null, 'R2: customers cannot read parts');
