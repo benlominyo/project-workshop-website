@@ -1,3 +1,4 @@
+import { boardView } from "./board";
 import { checkManager, NotManager, signIn, supabase } from "./db";
 import { el, messageOf, run, showMessage } from "./ui";
 import { workersView } from "./workers";
@@ -10,7 +11,7 @@ export type View = {
 };
 
 // The first one opens after sign-in. Each name is also the id of a section and the data-view of a button.
-const views: Record<string, View> = { workers: workersView };
+const views: Record<string, View> = { board: boardView, workers: workersView };
 
 let current = "";
 const loaded = new Set<string>();
@@ -83,6 +84,10 @@ function leave() {
   el("email").focus();
 }
 
+function comeBack() {
+  if (!document.hidden && !el("portal").hidden) load();
+}
+
 export function startPortal() {
   const form = el<HTMLFormElement>("sign-in");
   form.addEventListener("submit", (event) => {
@@ -107,6 +112,7 @@ export function startPortal() {
     // Only this browser. The manager's other devices stay signed in.
     supabase.auth.signOut({ scope: "local" });
   });
+  document.addEventListener("visibilitychange", comeBack);
   supabase.auth.onAuthStateChange((event, session) => {
     if (!["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT"].includes(event)) return;
     // Calling Supabase inside its own callback can lock up.
