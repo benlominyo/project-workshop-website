@@ -16,15 +16,16 @@ let newestCheck = 0;
 
 const el = (id: string) => document.getElementById(id)!;
 
-// Accepts a code, or a whole tracking link pasted into the box.
-const codeFrom = (text: string) => text.slice(text.lastIndexOf("#") + 1).replace(/[^a-z0-9]/gi, "");
+// Finds the code in a link or a whole pasted message. Otherwise it is a typed code, perhaps with spaces or dashes.
+const codeFrom = (text: string) => text.match(/[0-9a-f]{12}/i)?.[0] ?? text.replace(/[^a-z0-9]/gi, "");
 
 async function findCar(code: string): Promise<Progress | undefined> {
   const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/track_job`, {
     method: "POST",
     headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ code }),
-    signal: AbortSignal.timeout(10_000),
+    // Missing on iOS 15. Those phones check without a time limit.
+    signal: AbortSignal.timeout?.(10_000),
   });
   if (!response.ok) throw new Error(`track_job answered ${response.status}`);
   return (await response.json())[0];

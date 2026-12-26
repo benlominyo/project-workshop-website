@@ -89,11 +89,11 @@ test("says so when no worker is assigned", async () => {
 });
 
 test("shows typed text as text, not as HTML", async () => {
-  const status = "<img src=x onerror=alert(1)>";
-  fetchMock.mockResolvedValue(answer([{ ...car, current_status: status }]));
+  const html = "<img src=x onerror=alert(1)>";
+  fetchMock.mockResolvedValue(answer([{ ...car, plate_number: html, current_status: html, assigned_worker: html }]));
   submit(CODE);
   await settled();
-  expect(el("status").textContent).toBe(status);
+  for (const id of ["plate", "status", "worker"]) expect(el(id).textContent).toBe(html);
   expect(document.querySelector("img")).toBeNull();
 });
 
@@ -165,10 +165,37 @@ test("puts a typed code in the address, without spaces or dashes", async () => {
   expect(sentCodes()).toEqual([CODE]);
 });
 
-test("accepts a whole link pasted into the box", async () => {
-  submit(`https://example.com/#${CODE}`);
+test.each([
+  ["a whole link", `https://example.com/#${CODE}`],
+  ["a whole message", `Your car: https://example.com/#${CODE} Thank you`],
+  ["a message with only the code", `Your code is ${CODE.toUpperCase()}.`],
+])("finds the code in %s", async (_name, text) => {
+  submit(text);
+  await settled();
+  expect(sentCodes().map((code) => code.toLowerCase())).toEqual([CODE]);
+});
+
+test("opens a link that has something after the code", async () => {
+  openLink(`${CODE}%20`);
   await settled();
   expect(sentCodes()).toEqual([CODE]);
+});
+
+test("the browser itself never sends the code to the web host", () => {
+  input().value = CODE;
+  expect([...new FormData(el("search") as HTMLFormElement)]).toEqual([]);
+});
+
+test("works on phones without AbortSignal.timeout, such as iOS 15", async () => {
+  const { timeout } = AbortSignal;
+  AbortSignal.timeout = undefined as never;
+  try {
+    submit(CODE);
+    await settled();
+  } finally {
+    AbortSignal.timeout = timeout;
+  }
+  expect(el("plate").textContent).toBe("ABC-1234");
 });
 
 test("Enter starts a check", async () => {
