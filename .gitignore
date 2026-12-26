@@ -1,0 +1,40 @@
+# This repo is public. Everything at the root is ignored unless listed here.
+/*
+!/.github/
+!/customer-progress/
+!/manager-portal/
+!/.gitignore
+!/AGENTS.md
+!/LICENSE
+!/README.md
+
+# Private material, blocked inside the allowed folders too
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite*
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.csv
+*.ppt
+*.pptx
+*.pdf
+*[Mm]eeting*[Nn]otes*
+*.pem
+*.key
+*service-account*.json
+# Phone photos can store GPS coordinates. Use PNG or SVG.
+*.[Jj][Pp][Gg]
+*.[Jj][Pp][Ee][Gg]
+*.[Hh][Ee][Ii][Cc]
+*.[Hh][Ee][Ii][Ff]
+
+# Dependencies, builds and local state
+__pycache__/
+.venv/
+node_modules/
+*.log
+.DS_Store
