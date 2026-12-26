@@ -53,3 +53,41 @@ jobs:
 
       - name: Test access rules
         run: supabase test db
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VITE_SUPABASE_URL: http://supabase.test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        env:
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test
+        run: npm run build
+
+      - name: Refuse a build with the wrong key
+        env:
+          VITE_SUPABASE_PUBLISHABLE_KEY: not-publishable
+        run: if npm run build; then exit 1; fi
