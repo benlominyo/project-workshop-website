@@ -38,6 +38,13 @@ After changing the guard, run `bash .github/check-commits.test.sh`.
 - Use made-up data in development, tests, examples and screenshots.
 - Do not log personal data or credentials.
 
+## Database
+
+- Every new table needs row-level security, explicit grants and a test.
+- Never edit a migration that has been applied. Add a new one.
+- The website uses only the publishable Supabase key. Never put a secret key in
+  this repo.
+
 ## Working method
 
 - One branch and pull request per change.

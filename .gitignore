@@ -3,6 +3,7 @@
 !/.github/
 !/customer-progress/
 !/manager-portal/
+!/supabase/
 !/.gitignore
 !/AGENTS.md
 !/LICENSE
@@ -37,4 +38,6 @@ __pycache__/
 .venv/
 node_modules/
 *.log
+supabase/.branches/
+supabase/.temp/
 .DS_Store

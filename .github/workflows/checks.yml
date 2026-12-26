@@ -35,3 +35,21 @@ jobs:
         env:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
         run: bash .github/check-commits.sh "$RANGE"
+
+  database:
+    name: Database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up the Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Start a temporary database
+        run: supabase db start
+
+      - name: Test access rules
+        run: supabase test db
