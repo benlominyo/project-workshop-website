@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { callsTo, el, message, messageIs, openPage, resetServer, server, signIn } from "./fakeSupabase";
+import { button, callsTo, comeBack, el, message, messageIs, openPage, pause, resetServer, server, signIn, type } from "./fakeSupabase";
 
 const JOBS = "GET /rest/v1/jobs";
 const OUT_OF_DATE = "Could not refresh. This page may be out of date.";
@@ -15,24 +15,14 @@ const headings = () => [...document.querySelectorAll("#columns h2")].map((headin
 const cards = () => [...document.querySelectorAll<HTMLElement>("#columns li:not([hidden])")];
 const plates = () => cards().map((card) => card.querySelector(".plate")!.textContent);
 const text = (selector: string, card = cards()[0]) => card.querySelector(selector)!.textContent;
-const button = (name: string, parent: ParentNode = document) =>
-  [...parent.querySelectorAll("button")].find((item) => item.textContent === name)!;
 const boardShown = () => vi.waitFor(() => expect(el("board").hidden).toBe(false));
 // Everything on the page, with what is typed in each field.
 const everything = () => document.body.innerHTML + [...document.querySelectorAll("input")].map((input) => input.value).join();
-const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 async function openBoard(...jobs: unknown[]) {
   server.answers[JOBS] = { body: jobs };
   await openPage();
   await boardShown();
-}
-function type(id: string, value: string) {
-  el(id).value = value;
-  el(id).dispatchEvent(new Event("input", { bubbles: true }));
-}
-function comeBack() {
-  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
 }
 
 beforeEach(() => {
@@ -167,6 +157,20 @@ test("a failed refresh keeps the board and says it may be old, until one works",
   comeBack();
   await messageIs("");
   expect(plates()).toEqual(["XYZ-5678"]);
+});
+
+test("a failed refresh does not hide the message of a save", async () => {
+  await openBoard();
+  type("new-plate", "ABC-1234");
+  server.answers["POST /rest/v1/jobs"] = () => {
+    server.answers[JOBS] = { status: 500, body: { message: "secret details" } };
+    return { status: 201 };
+  };
+  button("Add car").click();
+  await messageIs(`Car added. ${OUT_OF_DATE}`);
+  server.answers[JOBS] = { body: [job] };
+  comeBack();
+  await messageIs("Car added.");
 });
 
 test("a refresh without a connection keeps the board and says it may be old", async () => {

@@ -24,7 +24,10 @@ vi.stubGlobal("fetch", async (input: string | URL, init: RequestInit = {}) => {
   };
   server.calls.push(call);
   const answer = server.answers[`${call.method} ${call.path}`] ?? { body: [] };
-  const { status = 200, body } = typeof answer === "function" ? await answer(call) : answer;
+  const stopped = new Promise<never>((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+  });
+  const { status = 200, body } = await Promise.race([typeof answer === "function" ? answer(call) : answer, stopped]);
   return new Response(status === 204 ? null : JSON.stringify(body), { status });
 });
 // One open page must not hear about sign-ins from the page of an earlier test.
@@ -70,6 +73,14 @@ export async function openPage() {
 }
 
 export const el = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
+export const button = (name: string, parent: ParentNode = document) =>
+  [...parent.querySelectorAll("button")].find((item) => item.textContent === name)!;
+export function type(id: string, value: string) {
+  el(id).value = value;
+  el(id).dispatchEvent(new Event("input", { bubbles: true }));
+}
+export const comeBack = () => document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+export const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
 export const message = () => el("message").textContent;
 export const messageIs = (text: string) => vi.waitFor(() => {
   if (message() !== text) throw new Error(`The message is "${message()}", not "${text}"`);

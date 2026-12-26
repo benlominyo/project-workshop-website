@@ -1,4 +1,5 @@
 import { STAGES, type Stage } from "./stages";
+import { nairobiTime } from "./time";
 
 type Progress = {
   job_card: string;
@@ -42,10 +43,7 @@ function showCar(car: Progress) {
     return item;
   }));
   el("worker").textContent = car.assigned_worker ?? "Not assigned yet";
-  const updated = new Date(car.updated_at).toLocaleString("en-KE", {
-    timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short",
-  });
-  el("updated").textContent = `Last updated ${updated}`;
+  el("updated").textContent = `Last updated ${nairobiTime(car.updated_at)}`;
   el("result").hidden = false;
 }
 
