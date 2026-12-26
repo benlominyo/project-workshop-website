@@ -218,6 +218,7 @@ test("a late answer after signing out is not shown", async () => {
   button("Refresh").click();
   await vi.waitFor(() => expect(answer).toBeDefined());
   button("Sign out").click();
+  await pause();
   answer();
   await pause();
   expect(everything()).not.toContain("ABC-1234");
@@ -443,4 +444,86 @@ test("a save that ends after signing out shows nothing", async () => {
   await pause();
   expect(everything()).not.toContain("ABC-1234");
   expect(message()).toBe("");
+});
+
+// Holds the answer to a save until the test lets it go.
+function holdSave() {
+  const save = server.answers[PATCH] as (call: unknown) => object;
+  let answer!: () => void;
+  server.answers[PATCH] = (call) => new Promise((resolve) => { answer = () => resolve(save(call)); });
+  return () => answer();
+}
+
+test("nobody can type in a form while it is being saved", async () => {
+  await openCard();
+  const answer = holdSave();
+  field("stage").value = "Ready";
+  save();
+  await saved();
+  const form = field("stage").closest("form")!;
+  expect(form.querySelectorAll(":disabled")).toHaveLength(5);
+  server.offline = true;
+  answer();
+  await vi.waitFor(() => expect(form.querySelectorAll(":disabled")).toHaveLength(0));
+});
+
+test("a conflict is not lost when the form was closed and the board refreshed", async () => {
+  const someoneElse = await openCard();
+  const answer = holdSave();
+  field("stage").value = "Ready";
+  someoneElse({ current_status: "Parts arrived" });
+  save();
+  await saved();
+  details().open = false;
+  const loads = callsTo(JOBS).length;
+  comeBack();
+  await vi.waitFor(() => expect(callsTo(JOBS).length).toBeGreaterThan(loads));
+  await pause();
+  answer();
+  await messageIs(CHANGED);
+  expect(details().open).toBe(true);
+  expect(field("stage").value).toBe("Ready");
+});
+
+test("a save is shown when the form was closed and the board refreshed", async () => {
+  await openCard();
+  const answer = holdSave();
+  field("status").value = "Parts arrived";
+  save();
+  await saved();
+  details().open = false;
+  comeBack();
+  await pause();
+  answer();
+  await messageIs("Saved.");
+  expect(text(".status")).toBe("Parts arrived");
+});
+
+test("a car that is added while signing out starts no new load", async () => {
+  await openBoard();
+  let answer!: () => void;
+  server.answers["POST /rest/v1/jobs"] = () => new Promise((resolve) => { answer = () => resolve({ status: 201 }); });
+  type("new-plate", "ABC-1234");
+  button("Add car").click();
+  await vi.waitFor(() => expect(answer).toBeDefined());
+  button("Sign out").click();
+  await pause();
+  const loads = callsTo(JOBS).length;
+  answer();
+  await pause();
+  expect(callsTo(JOBS)).toHaveLength(loads);
+});
+
+test("a link that could not be copied is not shown after signing out", async () => {
+  let refuse!: () => void;
+  const writeText = () => new Promise((_resolve, reject) => { refuse = () => reject(new Error("refused")); });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  await openBoard(job);
+  button("Copy link").click();
+  button("Sign out").click();
+  await pause();
+  refuse();
+  await pause();
+  expect(message()).toBe("");
+  Reflect.deleteProperty(navigator, "clipboard");
 });

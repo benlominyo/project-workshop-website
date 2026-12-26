@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { callsTo, el, message, messageIs, openPage, resetServer, server, signIn } from "./fakeSupabase";
+import { callsTo, el, expireSession, message, messageIs, openPage, resetServer, server, signIn } from "./fakeSupabase";
 
 const NOT_MANAGER = "This account is not a manager. Ask the owner to add it.";
 const NO_CONNECTION = "Could not connect. Check your internet and try again.";
@@ -77,6 +77,16 @@ test("signs out this browser only", async () => {
   await portalShown();
   el("sign-out").click();
   await vi.waitFor(() => expect(callsTo("POST /auth/v1/logout")[0].query).toBe("?scope=local"));
+});
+
+test("signs out within two seconds when offline with an expired sign-in", async () => {
+  signIn();
+  await openPage();
+  await portalShown();
+  expireSession();
+  server.offline = true;
+  el("sign-out").click();
+  await vi.waitFor(() => expect(localStorage).toHaveLength(0), { timeout: 2000 });
 });
 
 test("two taps sign in once", async () => {

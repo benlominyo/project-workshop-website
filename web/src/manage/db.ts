@@ -1,7 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Stage } from "../stages";
 
-export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+export const SESSION_KEY = "workshop-session";
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+  auth: { storageKey: SESSION_KEY },
+});
 
 export const FAILED = "Something went wrong. Try again.";
 

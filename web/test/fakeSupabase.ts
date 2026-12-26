@@ -44,7 +44,10 @@ export function resetServer() {
 export const callsTo = (name: string) => server.calls.filter(({ method, path }) => `${method} ${path}` === name);
 
 // As if this browser had signed in earlier.
-export const signIn = () => localStorage.setItem("sb-supabase-auth-token", JSON.stringify(session()));
+export const signIn = () => localStorage.setItem("workshop-session", JSON.stringify(session()));
+
+// As if the page had been open for longer than a sign-in lasts.
+export const expireSession = () => localStorage.setItem("workshop-session", JSON.stringify({ ...session(), expires_at: 1 }));
 
 const html = new DOMParser().parseFromString(readFileSync("manage.html", "utf8"), "text/html").body.innerHTML;
 const listeners = vi.spyOn(document, "addEventListener");

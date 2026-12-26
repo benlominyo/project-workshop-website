@@ -5,7 +5,7 @@ import { copyOf, el, reload, run, showMessage } from "./ui";
 
 const COLUMNS = STAGES.filter((stage) => stage !== "Collected");
 
-type Card = { job: Job; item: HTMLElement };
+type Card = { job: Job; item: HTMLElement; saving?: boolean };
 type Fields = { stage: HTMLSelectElement; worker: HTMLSelectElement; status: HTMLInputElement; plate: HTMLInputElement };
 
 let workers: Worker[] = [];
@@ -35,6 +35,7 @@ async function copyLink(job: Job) {
     await navigator.clipboard.writeText(link);
     showMessage("Link copied. Send it to the customer.");
   } catch {
+    if (el("portal").hidden) return;
     showMessage(`Copy this link and send it to the customer: ${link}`);
   }
 }
@@ -66,7 +67,12 @@ async function save(card: Card, fields: Fields, changes: JobChanges) {
     item.querySelector("summary")!.focus();
     return;
   }
-  const { saved, job } = await saveJob(card.job, changes);
+  card.saving = true;
+  const { saved, job } = await saveJob(card.job, changes).finally(() => {
+    card.saving = false;
+    // The manager may have closed it. If the save fails, what they typed must be in view.
+    details.open = true;
+  });
   // The manager signed out in the meantime. Nothing about the car may appear again.
   if (!item.isConnected) return;
   if (job && !saved) {
@@ -139,8 +145,8 @@ function applyFind() {
 function draw(jobs: Job[]) {
   const newWorker = el<HTMLSelectElement>("new-worker");
   offerWorkers(newWorker, Number(newWorker.value) || null);
-  // A card with an open form is not touched, so a refresh never takes away what a manager is typing.
-  const open = cards.filter(({ item }) => item.querySelector("details")!.open);
+  // A card with an open form is not touched, so a refresh never takes away what a manager is typing or saving.
+  const open = cards.filter(({ item, saving }) => saving || item.querySelector("details")!.open);
   for (const card of cards) if (!open.includes(card)) card.item.remove();
   const drawn = jobs
     .filter(({ id, current_stage }) => current_stage !== "Collected" && !open.some(({ job }) => job.id === id))

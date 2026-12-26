@@ -83,6 +83,8 @@ button {
   font-weight: 600;
 }
 
+:disabled { opacity: 0.6; }
+
 button:hover {
   background: var(--gradient-end);
 }
@@ -146,7 +148,7 @@ html { scroll-padding-top: 5rem; }
   background: var(--bg-primary);
   overflow-wrap: anywhere;
 }
-.notice:empty { background: none; }
+.notice:empty { background: none; pointer-events: none; }
 
 #sign-in {
   display: grid;

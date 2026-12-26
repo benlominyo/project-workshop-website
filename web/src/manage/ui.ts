@@ -14,19 +14,19 @@ export function showMessage(text: string) {
 
 export const messageOf = (error: unknown) => (error instanceof Problem ? error.message : FAILED);
 
-// Its buttons are off while the action runs, so two taps do it once.
+// The form is off while the action runs, so two taps do it once and nobody types something that is not saved.
 export async function run(form: HTMLFormElement, action: () => Promise<void>) {
-  const buttons = form.querySelectorAll("button");
+  const fields = [...form.elements] as HTMLInputElement[];
   const focused = document.activeElement as HTMLElement | null;
   showMessage("");
-  for (const button of buttons) button.disabled = true;
+  for (const field of fields) field.disabled = true;
   try {
     await action();
   } catch (error) {
     showMessage(messageOf(error));
   } finally {
-    for (const button of buttons) button.disabled = false;
-    // A browser takes the focus away from a button that is switched off.
+    for (const field of fields) field.disabled = false;
+    // A browser takes the focus away from a field or button that is switched off.
     if (document.activeElement === document.body) focused?.focus();
   }
 }

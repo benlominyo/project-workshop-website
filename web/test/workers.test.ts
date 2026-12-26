@@ -91,6 +91,14 @@ test("a removed manager who saves is told so, and the names go away", async () =
   expect(document.body.textContent).not.toContain("Test Worker");
 });
 
+test("signing out clears the names and what was typed", async () => {
+  await openWorkers();
+  el("worker-name").value = "Test Worker";
+  el("sign-out").click();
+  expect(el("worker-name").value).toBe("");
+  expect(document.body.textContent).not.toContain("Test Worker");
+});
+
 test("explains a failed first load, and Refresh tries again", async () => {
   server.answers[LIST] = { status: 500, body: { message: "secret details" } };
   await openPage();

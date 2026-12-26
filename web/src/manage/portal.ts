@@ -1,5 +1,5 @@
 import { boardView } from "./board";
-import { checkManager, NotManager, signIn, supabase } from "./db";
+import { checkManager, NotManager, SESSION_KEY, signIn, supabase } from "./db";
 import { el, messageOf, run, showMessage } from "./ui";
 import { workersView } from "./workers";
 
@@ -37,6 +37,8 @@ function clearViews() {
 }
 
 async function load() {
+  // A save can end after the manager signed out.
+  if (el("portal").hidden) return;
   const thisLoad = ++newestLoad;
   if (!loaded.has(current)) showLoadMessage("Loading…");
   try {
@@ -85,7 +87,7 @@ function leave() {
 }
 
 function comeBack() {
-  if (!document.hidden && !el("portal").hidden) load();
+  if (!document.hidden) load();
 }
 
 export function startPortal() {
@@ -107,10 +109,14 @@ export function startPortal() {
     load();
   });
   el("sign-out").addEventListener("click", () => {
-    // Clear the page first. Offline, the library can take half a minute.
     leave();
     // Only this browser. The manager's other devices stay signed in.
     supabase.auth.signOut({ scope: "local" });
+    // Offline with an expired sign-in, the library keeps it for half a minute. On a shared computer that is too long.
+    const session = localStorage.getItem(SESSION_KEY);
+    setTimeout(() => {
+      if (localStorage.getItem(SESSION_KEY) === session) localStorage.removeItem(SESSION_KEY);
+    }, 1000);
   });
   document.addEventListener("visibilitychange", comeBack);
   supabase.auth.onAuthStateChange((event, session) => {
