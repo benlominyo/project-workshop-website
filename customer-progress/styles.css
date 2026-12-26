@@ -1,0 +1,102 @@
+/* Premium dark‑mode styling with glassmorphism */
+
+:root {
+  --bg-primary: hsl(210, 20%, 12%);
+  --bg-card: hsla(210, 15%, 18%, 0.85);
+  --text-primary: hsl(0, 0%, 92%);
+  --accent-primary: hsl(340, 70%, 58%);
+  --gradient-start: hsl(340, 55%, 45%);
+  --gradient-end: hsl(260, 55%, 55%);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 960px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: var(--bg-card);
+  border-radius: 1rem;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+
+h1 {
+  text-align: center;
+  font-size: 2.2rem;
+  color: var(--accent-primary);
+  margin-bottom: 1.5rem;
+  background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.search-box {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.search-box input {
+  flex: 1;
+  max-width: 400px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--accent-primary);
+  border-radius: 0.5rem;
+  background: rgba(255,255,255,0.1);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--gradient-end);
+}
+
+.search-box button {
+  padding: 0.75rem 1.5rem;
+  background: var(--accent-primary);
+  color: #fff;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.search-box button:hover {
+  background: var(--gradient-end);
+}
+
+.search-box button:active {
+  transform: scale(0.97);
+}
+
+.result, .not-found {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  backdrop-filter: blur(8px);
+}
+
+.result h2 {
+  margin-top: 0;
+  color: var(--accent-primary);
+}
+
+.hidden { display: none; }
+
+@media (max-width: 600px) {
+  .container { padding: 1rem; }
+  h1 { font-size: 1.8rem; }
+}
