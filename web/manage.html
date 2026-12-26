@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workshop board</title>
+</head>
+<body>
+    <main class="container">
+        <h1>Workshop board</h1>
+        <p id="message" role="status"></p>
+        <!-- The inputs have no names, so the browser itself can never put a password in the address. -->
+        <form id="sign-in" hidden>
+            <label for="email">Email</label>
+            <input type="email" id="email" required autocomplete="username" />
+            <label for="password">Password</label>
+            <input type="password" id="password" required autocomplete="current-password" />
+            <button>Sign in</button>
+        </form>
+        <div id="portal" hidden>
+            <nav>
+                <button type="button" id="refresh">Refresh</button>
+                <button type="button" id="sign-out">Sign out</button>
+            </nav>
+        </div>
+    </main>
+    <script type="module" src="/src/manage/main.ts"></script>
+</body>
+</html>

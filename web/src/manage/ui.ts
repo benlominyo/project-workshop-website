@@ -1,0 +1,26 @@
+import { FAILED, Problem } from "./db";
+
+export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+export function showMessage(text: string) {
+  el("message").textContent = text;
+}
+
+export const messageOf = (error: unknown) => (error instanceof Problem ? error.message : FAILED);
+
+// Its buttons are off while the action runs, so two taps do it once.
+export async function run(form: HTMLFormElement, action: () => Promise<void>) {
+  const buttons = form.querySelectorAll("button");
+  const focused = document.activeElement as HTMLElement | null;
+  showMessage("");
+  for (const button of buttons) button.disabled = true;
+  try {
+    await action();
+  } catch (error) {
+    showMessage(messageOf(error));
+  } finally {
+    for (const button of buttons) button.disabled = false;
+    // A browser takes the focus away from a button that is switched off.
+    if (document.activeElement === document.body) focused?.focus();
+  }
+}
