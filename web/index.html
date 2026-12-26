@@ -4,27 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vehicle Progress Tracker</title>
-    <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <h1>Vehicle Progress Tracker</h1>
-        <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Enter Job Card or Plate Number" />
-            <button id="searchBtn">Search</button>
+        <form id="search">
+            <label for="code">Tracking code</label>
+            <div class="search-box">
+                <input type="text" id="code" name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="hint" />
+                <button>Check</button>
+            </div>
+            <p id="hint">It is in the link from the workshop.</p>
+        </form>
+        <!-- Both parts are in one status region, so a screen reader also reads out the car when it appears. -->
+        <div role="status">
+            <p id="message"></p>
+            <section id="result" class="result" aria-labelledby="plate" hidden>
+                <h2 id="plate"></h2>
+                <p id="job-card"></p>
+                <p id="status"></p>
+                <ol id="stages"></ol>
+                <p>Worker: <span id="worker"></span></p>
+                <p id="updated"></p>
+            </section>
         </div>
-        <div id="result" class="result hidden">
-            <h2>Vehicle Details</h2>
-            <p><strong>Job Card:</strong> <span id="jobCard"></span></p>
-            <p><strong>Plate Number:</strong> <span id="plateNumber"></span></p>
-            <p><strong>Status:</strong> <span id="status"></span></p>
-            <p><strong>Current Stage:</strong> <span id="stage"></span></p>
-            <p><strong>Assigned Worker:</strong> <span id="worker"></span></p>
-        </div>
-        <div id="notFound" class="not-found hidden">
-            <p>No matching vehicle found. Please double‑check the ID.</p>
-        </div>
-    </div>
-    <script src="app.js"></script>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

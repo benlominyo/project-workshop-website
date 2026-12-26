@@ -1,6 +1,10 @@
 /* Premium dark‑mode styling with glassmorphism */
 
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
 :root {
+  color-scheme: dark;
   --bg-primary: hsl(210, 20%, 12%);
   --bg-card: hsla(210, 15%, 18%, 0.85);
   --text-primary: hsl(0, 0%, 92%);
@@ -34,69 +38,89 @@ h1 {
   font-size: 2.2rem;
   color: var(--accent-primary);
   margin-bottom: 1.5rem;
-  background: linear-gradient(45deg, var(--gradient-start), var(--gradient-end));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  text-wrap: balance;
 }
+
+label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
 
 .search-box {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  justify-content: center;
-  margin-bottom: 2rem;
 }
 
 .search-box input {
-  flex: 1;
-  max-width: 400px;
+  flex: 1 1 12rem;
+  min-width: 0;
   padding: 0.75rem 1rem;
   border: 2px solid var(--accent-primary);
   border-radius: 0.5rem;
   background: rgba(255,255,255,0.1);
   color: var(--text-primary);
   font-size: 1rem;
-  transition: border-color 0.2s;
 }
 
-.search-box input:focus {
-  outline: none;
-  border-color: var(--gradient-end);
+.search-box :focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 .search-box button {
   padding: 0.75rem 1.5rem;
-  background: var(--accent-primary);
+  background: var(--gradient-start);
   color: #fff;
   border: none;
   border-radius: 0.5rem;
   cursor: pointer;
+  font: inherit;
   font-weight: 600;
-  transition: background 0.2s, transform 0.1s;
 }
 
 .search-box button:hover {
   background: var(--gradient-end);
 }
 
-.search-box button:active {
-  transform: scale(0.97);
-}
-
-.result, .not-found {
+.result {
   background: rgba(255, 255, 255, 0.05);
   padding: 1.5rem;
   border-radius: 0.75rem;
-  backdrop-filter: blur(8px);
+  overflow-wrap: anywhere;
 }
 
-.result h2 {
-  margin-top: 0;
-  color: var(--accent-primary);
+.result h2, .result p { margin: 0 0 0.5rem; }
+
+#status { font-size: 1.2rem; }
+
+#stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hidden { display: none; }
+#stages li {
+  position: relative;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+}
+
+/* The empty text after the slash keeps screen readers from reading the arrow. */
+#stages li + li::before {
+  content: "›" / "";
+  position: absolute;
+  left: -1rem;
+  font-weight: 400;
+}
+
+#stages [aria-current] {
+  border-color: var(--text-primary);
+  font-weight: 700;
+}
 
 @media (max-width: 600px) {
-  .container { padding: 1rem; }
+  .container { margin: 0; padding: 1rem; border-radius: 0; }
   h1 { font-size: 1.8rem; }
 }
