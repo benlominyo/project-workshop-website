@@ -13,7 +13,7 @@ let cards: Card[] = [];
 
 const plain = (text: string) => text.replace(/[^a-z0-9]/gi, "").toUpperCase();
 
-export const matches = (job: Job, query: string) =>
+const matches = (job: Job, query: string) =>
   [job.plate_number, job.job_card].some((text) => plain(text).includes(plain(query)));
 
 function workerName(id: number | null) {
