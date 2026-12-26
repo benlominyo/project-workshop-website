@@ -1,9 +1,8 @@
 # This repo is public. Everything at the root is ignored unless listed here.
 /*
 !/.github/
-!/customer-progress/
-!/manager-portal/
 !/supabase/
+!/web/
 !/.gitignore
 !/AGENTS.md
 !/LICENSE
@@ -37,6 +36,7 @@
 __pycache__/
 .venv/
 node_modules/
+dist/
 *.log
 supabase/.branches/
 supabase/.temp/

@@ -18,7 +18,7 @@ new_repo() {
   git config user.name Dev
   git config user.email "$safe"
   git config commit.gpgsign false
-  mkdir -p .github customer-progress/assets
+  mkdir -p .github web/assets
   cp "$root/.gitignore" .
   cp "$here/check-commits.sh" .github/ 2>/dev/null
   git add . && git commit -q -m base && git tag base
@@ -34,32 +34,32 @@ expect_blocked() {
   case "$out" in *"$2"*) pass "$1" ;; *) fail "$1" ;; esac
 }
 
-new_repo; commit_file customer-progress/ok.ts
+new_repo; commit_file web/ok.ts
 expect_clean "ordinary file"
 
-new_repo; commit_file "customer-progress/a b.docx"; git rm -q "customer-progress/a b.docx"; git commit -q -m remove
-expect_blocked "file added then deleted" "blocked file: customer-progress/a b.docx"
+new_repo; commit_file "web/a b.docx"; git rm -q "web/a b.docx"; git commit -q -m remove
+expect_blocked "file added then deleted" "blocked file: web/a b.docx"
 
 new_repo; commit_file docs/plan.md
 expect_blocked "file in a folder that is not listed" "blocked file: docs/plan.md"
 
-new_repo; commit_file customer-progress/assets/team.JPG
-expect_blocked "phone photo" "blocked file: customer-progress/assets/team.JPG"
+new_repo; commit_file web/assets/team.JPG
+expect_blocked "phone photo" "blocked file: web/assets/team.JPG"
 
-new_repo; commit_file customer-progress/assets/icon.png
+new_repo; commit_file web/assets/icon.png
 expect_clean "PNG image"
 
-new_repo; git config user.email me@example.com; commit_file customer-progress/ok.ts
+new_repo; git config user.email me@example.com; commit_file web/ok.ts
 expect_blocked "personal email" "personal email on commit: $(git rev-parse --short HEAD)"
 case "$out" in *me@example.com*) fail "address stays out of the log" ;; *) pass "address stays out of the log" ;; esac
 
-new_repo; export GIT_COMMITTER_EMAIL=noreply@github.com; commit_file customer-progress/ok.ts; unset GIT_COMMITTER_EMAIL
+new_repo; export GIT_COMMITTER_EMAIL=noreply@github.com; commit_file web/ok.ts; unset GIT_COMMITTER_EMAIL
 expect_clean "commit made on GitHub"
 
-new_repo; git config core.ignoreCase false; commit_file customer-progress/Scan.PDF
-expect_blocked "uppercase extension on Linux" "blocked file: customer-progress/Scan.PDF"
+new_repo; git config core.ignoreCase false; commit_file web/Scan.PDF
+expect_blocked "uppercase extension on Linux" "blocked file: web/Scan.PDF"
 
-new_repo; commit_file customer-progress/old.docx; git tag -f base >/dev/null; git rm -q customer-progress/old.docx; git commit -q -m remove
+new_repo; commit_file web/old.docx; git tag -f base >/dev/null; git rm -q web/old.docx; git commit -q -m remove
 expect_clean "removing a blocked file that is already public"
 
 new_repo; run_check no-such-revision
@@ -92,7 +92,7 @@ expect_push() {
   pass "$label"
 }
 
-try_text() { new_push_repo; commit_file "${4:-customer-progress/a.ts}" "$3"; expect_push "$1" "$2" main; }
+try_text() { new_push_repo; commit_file "${4:-web/a.ts}" "$3"; expect_push "$1" "$2" main; }
 
 try_text blocked "name inside a longer word" 'const testnamePhone = 1'
 try_text blocked "short name before an underscore" 'zed_m'
@@ -102,33 +102,33 @@ try_text blocked "phone number with spaces" '+254 712 ''345 678'
 try_text blocked "phone number with dashes" '0712-''345-678'
 try_text blocked "real-format number plate" 'KDA ''123A'
 try_text allowed "made-up number plate" 'ABC-1234'
-try_text allowed "lockfile hash" '      "integrity": "sha512-testname",' customer-progress/package-lock.json
+try_text allowed "lockfile hash" '      "integrity": "sha512-testname",' web/package-lock.json
 
-new_push_repo; commit_file customer-progress/a.ts x "thanks testname"
+new_push_repo; commit_file web/a.ts x "thanks testname"
 expect_push blocked "name in a commit message" main
 
-new_push_repo; git config user.name "Testname Person"; commit_file customer-progress/a.ts
+new_push_repo; git config user.name "Testname Person"; commit_file web/a.ts
 expect_push blocked "name as commit author" main
 
-new_push_repo; commit_file customer-progress/a.ts
+new_push_repo; commit_file web/a.ts
 expect_push blocked "name in a branch name" main:testname/login
 
-new_push_repo; git switch -q -c side; commit_file customer-progress/a.docx; git switch -q main
+new_push_repo; git switch -q -c side; commit_file web/a.docx; git switch -q main
 expect_push blocked "blocked file on another branch" side
 
-new_push_repo; commit_file customer-progress/a.ts; git config --unset workshop.privateTerms
+new_push_repo; commit_file web/a.ts; git config --unset workshop.privateTerms
 expect_push blocked "word list not configured" main
 
-new_push_repo; commit_file customer-progress/a.ts; rm "$repo.words"
+new_push_repo; commit_file web/a.ts; rm "$repo.words"
 expect_push blocked "word list missing" main
 
-new_push_repo; commit_file customer-progress/a.ts; echo >> "$repo.words"
+new_push_repo; commit_file web/a.ts; echo >> "$repo.words"
 expect_push blocked "word list with a blank line" main
 
-new_push_repo; commit_file customer-progress/a.ts testname; printf 'testname\r\n' > "$repo.words"
+new_push_repo; commit_file web/a.ts testname; printf 'testname\r\n' > "$repo.words"
 expect_push blocked "word list with Windows line endings" main
 
-new_push_repo; commit_file customer-progress/a.ts testname; echo 'testname ' > "$repo.words"
+new_push_repo; commit_file web/a.ts testname; echo 'testname ' > "$repo.words"
 expect_push blocked "word list with trailing spaces" main
 
 new_push_repo; git push -q origin main:old
