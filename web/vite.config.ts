@@ -8,6 +8,7 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     base: "./",
+    build: { rolldownOptions: { input: ["index.html", "manage.html"] } },
     test: {
       environment: "jsdom",
       env: { VITE_SUPABASE_URL: "http://supabase.test", VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },

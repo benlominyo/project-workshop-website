@@ -1,6 +1,6 @@
 # Workshop website
 
-A website for a car workshop, in early development. Customers can check a car with a tracking code.
+A website for a car workshop, in early development. Customers can check a car with a tracking code. Managers sign in at `/manage.html` to run the board of open jobs.
 
 All vehicles, plates and names in this repository are made up.
 
@@ -16,6 +16,8 @@ cd web
 npm ci
 npm run dev
 ```
+
+To sign in as a manager, create a user under Authentication in the Supabase dashboard, then add a row with that user's ID to the `managers` table.
 
 ## Test
 

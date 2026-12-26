@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workshop board</title>
+</head>
+<body>
+    <main class="container wide">
+        <h1>Workshop board</h1>
+        <p id="message" class="notice" role="status"></p>
+        <!-- The inputs have no names, so the browser itself can never put a password in the address. -->
+        <form id="sign-in" hidden>
+            <label for="email">Email</label>
+            <input type="email" id="email" required autocomplete="username" />
+            <label for="password">Password</label>
+            <input type="password" id="password" required autocomplete="current-password" />
+            <button>Sign in</button>
+        </form>
+        <div id="portal" hidden>
+            <nav>
+                <button type="button" data-view="board">Board</button>
+                <button type="button" data-view="workers">Workers</button>
+                <button type="button" id="refresh">Refresh</button>
+                <button type="button" id="sign-out">Sign out</button>
+            </nav>
+            <section id="board" hidden>
+                <h2>New car</h2>
+                <form id="add-job" class="fields">
+                    <div>
+                        <label for="new-plate">Plate</label>
+                        <input type="text" id="new-plate" required maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                    </div>
+                    <div>
+                        <label for="new-status">Status (the customer sees this)</label>
+                        <input type="text" id="new-status" maxlength="200" autocomplete="off" placeholder="Vehicle received" />
+                    </div>
+                    <div>
+                        <label for="new-worker">Worker</label>
+                        <select id="new-worker"></select>
+                    </div>
+                    <button>Add car</button>
+                </form>
+                <div class="find">
+                    <label for="find">Find a plate or job card</label>
+                    <input type="search" id="find" autocomplete="off" spellcheck="false" />
+                </div>
+                <p id="no-jobs" hidden></p>
+                <div id="columns"></div>
+            </section>
+            <section id="workers" aria-labelledby="workers-heading" hidden>
+                <h2 id="workers-heading">Workers</h2>
+                <form id="add-worker" class="fields">
+                    <div>
+                        <label for="worker-name">Name</label>
+                        <input type="text" id="worker-name" required maxlength="80" autocomplete="off" />
+                    </div>
+                    <button>Add worker</button>
+                </form>
+                <p id="no-workers" hidden>No workers yet. Add the first one.</p>
+                <ul id="worker-list"></ul>
+            </section>
+        </div>
+    </main>
+    <template id="column">
+        <section>
+            <h2 tabindex="-1"></h2>
+            <ul></ul>
+        </section>
+    </template>
+    <template id="card">
+        <li>
+            <h3 class="plate"></h3>
+            <p class="job-card"></p>
+            <p>Worker: <span class="worker"></span></p>
+            <p class="status"></p>
+            <button type="button" class="copy">Copy link</button>
+            <details>
+                <summary>Update</summary>
+                <form>
+                    <label>Stage <select name="stage"></select></label>
+                    <label>Worker <select name="worker"></select></label>
+                    <label>Status (the customer sees this) <input type="text" name="status" required maxlength="200" autocomplete="off" /></label>
+                    <label>Plate <input type="text" name="plate" required maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+                    <button>Save</button>
+                </form>
+            </details>
+        </li>
+    </template>
+    <template id="worker-row">
+        <li>
+            <span class="name"></span>
+            <span class="inactive"></span>
+            <form><button></button></form>
+        </li>
+    </template>
+    <script type="module" src="/src/manage/main.ts"></script>
+</body>
+</html>
